@@ -1,0 +1,116 @@
+{
+  "timestamp": "2025-11-13T22:56:34.782Z",
+  "foreignKeyAnalysis": {
+    "currentBehaviors": [
+      {
+        "fromTable": "shops",
+        "fromColumn": "owner_id",
+        "toTable": "users", 
+        "toColumn": "id",
+        "onDelete": "Cascade",
+        "onUpdate": "Cascade",
+        "assessment": "APPROPRIATE",
+        "notes": "When a user is deleted, their shops are also deleted, which is correct for data integrity"
+      },
+      {
+        "fromTable": "products",
+        "fromColumn": "shop_id",
+        "toTable": "shops",
+        "toColumn": "id", 
+        "onDelete": "Cascade",
+        "onUpdate": "Cascade",
+        "assessment": "APPROPRIATE",
+        "notes": "When a shop is deleted, its products are also deleted, which is correct for data integrity"
+      },
+      {
+        "fromTable": "orders",
+        "fromColumn": "user_id", 
+        "toTable": "users",
+        "toColumn": "id",
+        "onDelete": "Cascade",
+        "onUpdate": "Cascade",
+        "assessment": "CONCERNING",
+        "notes": "When a user is deleted, their orders are also deleted. Consider setting to SET NULL or handling differently to preserve order history for business analytics"
+      },
+      {
+        "fromTable": "order_items",
+        "fromColumn": "order_id",
+        "toTable": "orders",
+        "toColumn": "id",
+        "onDelete": "Cascade", 
+        "onUpdate": "Cascade",
+        "assessment": "APPROPRIATE",
+        "notes": "When an order is deleted, its items are also deleted, which is correct"
+      },
+      {
+        "fromTable": "order_items",
+        "fromColumn": "product_id",
+        "toTable": "products", 
+        "toColumn": "id",
+        "onDelete": "Cascade",
+        "onUpdate": "Cascade",
+        "assessment": "CONCERNING",
+        "notes": "When a product is deleted, all related order items are deleted, which could affect historical order records. Consider using SET NULL or preserving historical references"
+      },
+      {
+        "fromTable": "cart_items",
+        "fromColumn": "user_id",
+        "toTable": "users",
+        "toColumn": "id",
+        "onDelete": "Cascade",
+        "onUpdate": "CASCADE",
+        "assessment": "APPROPRIATE",
+        "notes": "When a user is deleted, their cart items are also deleted, which is appropriate"
+      },
+      {
+        "fromTable": "cart_items",
+        "fromColumn": "product_id",
+        "toTable": "products",
+        "toColumn": "id",
+        "onDelete": "Cascade",
+        "onUpdate": "CASCADE",
+        "assessment": "APPROPRIATE",
+        "notes": "When a product is deleted, cart items referencing it are also deleted, preventing invalid references"
+      }
+    ],
+    "recommendedChanges": [
+      {
+        "change": "Modify orders.user_id foreign key",
+        "currentBehavior": "CASCADE DELETE",
+        "recommendedBehavior": "SET NULL",
+        "reason": "Preserve historical order data when users are deleted, allowing for business analytics",
+        "sql": "ALTER TABLE orders DROP CONSTRAINT orders_user_id_fkey; ALTER TABLE orders ADD CONSTRAINT orders_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL;"
+      },
+      {
+        "change": "Modify order_items.product_id foreign key",
+        "currentBehavior": "CASCADE DELETE",
+        "recommendedBehavior": "Restrict or preserve historical data",
+        "reason": "Deleting historical order items when products are deleted affects business records",
+        "options": [
+          "Add product name/identifier to order_items to preserve historical reference",
+          "Use RESTRICT to prevent deletion of products with order history",
+          "Soft delete products instead of hard delete"
+        ]
+      }
+    ],
+    "schemaIntegrityCheck": {
+      "missingForeignKeys": [
+        {
+          "table": "order_items",
+          "column": "order_id",
+          "issue": "No explicit foreign key constraint found in schema (though Prisma relation exists)"
+        },
+        {
+          "table": "order_items", 
+          "column": "product_id",
+          "issue": "No explicit foreign key constraint found in schema (though Prisma relation exists)"
+        }
+      ],
+      "recommendations": [
+        "Add explicit foreign key constraints to ensure database-level integrity",
+        "Consider using more restrictive delete behaviors for historical data preservation",
+        "Implement soft deletes for important entities to maintain referential integrity"
+      ]
+    }
+  }
+}

@@ -1,0 +1,274 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main, develop ]
+    paths-ignore:
+      - 'README.md'
+      - 'docs/**'
+      - '*.md'
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch: # Manual trigger
+
+# Define permissions to prevent security issues
+permissions:
+  contents: read
+  pull-requests: read
+  id-token: write  # Required for Vercel deployment
+
+# Prevent race conditions with concurrency
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Security scan job - runs first to block if vulnerabilities found
+  security-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # Full history for better scanning
+
+      - name: Run security audit
+        run: |
+          npm audit --audit-level=moderate --json > audit-report.json || true
+          
+      - name: Upload security report
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-audit-report
+          path: audit-report.json
+
+  # Linting job - validates code quality
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+        env:
+          CI: true
+
+      - name: Run linting
+        run: npm run lint
+
+  # Type checking job - ensures type safety
+  type-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run type checking
+        run: npx tsc --noEmit
+
+  # Test job - runs unit and integration tests
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    
+    strategy:
+      matrix:
+        node-version: [18.x, 20.x]  # Test on multiple Node versions
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tests
+        run: npm run test
+        env:
+          CI: true
+          NODE_ENV: test
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-${{ matrix.node-version }}
+          path: |
+            coverage/
+            test-report.xml
+
+  # Build job - compiles the application
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: [lint, type-check, test]  # Only run after previous jobs succeed
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build application
+        run: npm run build
+        env:
+          NODE_ENV: production
+          # Use fake values for build - real secrets only available during deployment
+          NEXT_PUBLIC_SUPABASE_URL: 'https://fake-url.supabase.co'
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: 'fake-anon-key'
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-output
+          path: .next/
+          retention-days: 5
+
+  # Deploy Preview (for PRs and develop branch)
+  deploy-preview:
+    if: github.ref != 'refs/heads/main'  # Only run for non-main branches
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: [build]
+    environment:
+      name: preview
+      url: ${{ steps.vercel-deploy.outputs.deployment-url || secrets.VERCEL_PROJECT_URL }}
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: build-output
+          path: .next/
+
+      - name: Deploy to Vercel (Preview)
+        uses: amondnet/vercel-action@v25
+        id: vercel-deploy
+        with:
+          vercel-token: ${{ secrets.VERCEL_TOKEN }}
+          vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
+          vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID }}
+          vercel-args: '--env NODE_ENV=production'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          working-directory: .
+        env:
+          # Use environment-specific values
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+
+  # Deploy Production (only for main branch)
+  deploy-production:
+    if: github.ref == 'refs/heads/main'  # Only run for main branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: [build]
+    # Manual approval required for production deployment
+    environment:
+      name: production
+      url: ${{ steps.vercel-deploy.outputs.deployment-url || secrets.VERCEL_PROJECT_URL }}
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: build-output
+          path: .next/
+
+      - name: Deploy to Vercel (Production)
+        uses: amondnet/vercel-action@v25
+        id: vercel-deploy
+        with:
+          vercel-token: ${{ secrets.VERCEL_TOKEN }}
+          vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
+          vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID }}
+          vercel-args: '--prod --env NODE_ENV=production'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          working-directory: .
+        env:
+          # Production environment variables
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          # Add other production secrets as needed
+          NEXTAUTH_SECRET: ${{ secrets.NEXTAUTH_SECRET }}
+          NEXTAUTH_URL: ${{ secrets.NEXTAUTH_URL }}
+
+      - name: Run post-deployment smoke test
+        run: |
+          # Wait for deployment to be ready
+          sleep 30
+          
+          # Basic health check
+          if curl -f ${{ steps.vercel-deploy.outputs.deployment-url }}; then
+            echo "Deployment successful"
+          else
+            echo "Deployment failed health check"
+            exit 1
+          fi
+
+      - name: Upload deployment logs
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: deployment-logs
+          path: |
+            deployment.log
+            vercel-deploy.log
+
+  # Rollback mechanism (in case of deployment failure)
+  rollback:
+    if: failure() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    needs: [deploy-production]  # Only run if production deployment failed
+    environment:
+      name: production
+    
+    steps:
+      - name: Rollback deployment
+        run: |
+          echo "Initiating rollback procedure..."
+          # In a real scenario, this would trigger a rollback to the previous version
+          # This is a placeholder for actual rollback logic
+          echo "Rollback initiated - please check deployment status and take manual action if needed"

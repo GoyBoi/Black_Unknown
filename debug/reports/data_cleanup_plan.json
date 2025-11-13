@@ -1,0 +1,126 @@
+{
+  "timestamp": "2025-11-13T23:08:42.156Z",
+  "dataCleanupPlan": {
+    "detectionQueries": [
+      {
+        "name": "duplicateShopsByName",
+        "description": "Find shops with the same name",
+        "sql": "SELECT name, COUNT(*) as count FROM shops GROUP BY name HAVING COUNT(*) > 1;",
+        "action": "flag_for_review"
+      },
+      {
+        "name": "duplicateProductsByNameInSameShop",
+        "description": "Find products with the same name in the same shop",
+        "sql": "SELECT shop_id, name, COUNT(*) as count FROM products GROUP BY shop_id, name HAVING COUNT(*) > 1;",
+        "action": "merge_duplicates"
+      },
+      {
+        "name": "duplicateCartItems",
+        "description": "Find duplicate cart items for same user/product",
+        "sql": "SELECT user_id, product_id, COUNT(*) as count FROM cart_items GROUP BY user_id, product_id HAVING COUNT(*) > 1;",
+        "action": "merge_and_delete"
+      }
+    ],
+    "cleanupTables": [
+      {
+        "name": "cleanup_duplicates",
+        "description": "Temporary table to track duplicates for review",
+        "columns": [
+          "id TEXT PRIMARY KEY",
+          "table_name TEXT NOT NULL",
+          "record_id TEXT NOT NULL",
+          "duplicate_of TEXT",
+          "field_name TEXT NOT NULL",
+          "field_value TEXT NOT NULL",
+          "status TEXT DEFAULT 'pending_review'",
+          "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP",
+          "reviewed_at TIMESTAMP",
+          "reviewed_by TEXT"
+        ]
+      }
+    ],
+    "cleanupProcess": {
+      "step1_identification": {
+        "description": "Identify and flag potential duplicates",
+        "queries": [
+          "INSERT INTO cleanup_duplicates (id, table_name, record_id, field_name, field_value) SELECT gen_random_uuid(), 'shops', id, 'name', name FROM shops WHERE name IN (SELECT name FROM shops GROUP BY name HAVING COUNT(*) > 1);",
+          "INSERT INTO cleanup_duplicates (id, table_name, record_id, field_name, field_value) SELECT gen_random_uuid(), 'products', id, 'name', name FROM products WHERE (shop_id, name) IN (SELECT shop_id, name FROM products GROUP BY shop_id, name HAVING COUNT(*) > 1);"
+        ]
+      },
+      "step2_review": {
+        "description": "Manually review flagged duplicates",
+        "process": [
+          "Examine data in cleanup_duplicates table",
+          "Determine which records to keep",
+          "Resolve conflicts based on creation date, completeness, etc."
+        ]
+      },
+      "step3_resolution": {
+        "description": "Resolve duplicates according to business rules",
+        "actions": [
+          {
+            "type": "merge",
+            "description": "For products, merge duplicate records by combining information and updating dependent records",
+            "example": "UPDATE cart_items SET product_id = 'kept_id' WHERE product_id = 'duplicate_id'; DELETE FROM products WHERE id = 'duplicate_id';"
+          },
+          {
+            "type": "delete",
+            "description": "For clear duplicates, remove them after confirming no dependencies",
+            "example": "DELETE FROM cart_items WHERE id IN (SELECT id FROM cart_items WHERE user_id = ? AND product_id = ? LIMIT 1 OFFSET 1);"
+          }
+        ]
+      }
+    },
+    "migrationSafety": {
+      "backupRecommendation": "Create a database backup before running any cleanup operations",
+      "transactionUsage": "Wrap all cleanup operations in transactions to allow rollback",
+      "approvalFlags": [
+        "CLEANUP_DUPLICATE_SHOPS",
+        "MERGE_DUPLICATE_PRODUCTS",
+        "DELETE_DUPLICATE_CART_ITEMS"
+      ]
+    },
+    "nonDestructiveOperations": [
+      {
+        "operation": "Add SKU for existing products",
+        "sql": "UPDATE products SET sku = shop_id || '-' || REPLACE(LOWER(name), ' ', '_') WHERE sku IS NULL OR sku = '';",
+        "safety": "Non-destructive, adds missing data without removing records"
+      },
+      {
+        "operation": "Standardize product names",
+        "sql": "UPDATE products SET name = TRIM(name) WHERE name != TRIM(name);",
+        "safety": "Clean up data inconsistencies without removing records"
+      }
+    ],
+    "humanReviewRequired": [
+      {
+        "scenario": "Multiple shops with identical names",
+        "considerations": [
+          "Are these legitimate different shops with same name?",
+          "Can we differentiate based on other attributes?",
+          "Should we allow similar names with differentiators?"
+        ]
+      },
+      {
+        "scenario": "Multiple products by same name in one shop",
+        "considerations": [
+          "Are these really different product variants?",
+          "Should the shop owner decide which to keep?",
+          "Can we suggest SKU differentiation?"
+        ]
+      }
+    ]
+  },
+  "implementationGuidance": {
+    "preCleanupChecks": [
+      "Verify foreign key constraints are properly set",
+      "Ensure no active transactions that might conflict",
+      "Check for any business logic that assumes duplicates may exist"
+    ],
+    "postCleanupValidation": [
+      "Verify referential integrity after cleanup",
+      "Test all application functionality that uses affected tables",
+      "Run data consistency checks"
+    ]
+  }
+}

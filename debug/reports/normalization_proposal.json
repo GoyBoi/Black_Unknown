@@ -1,0 +1,197 @@
+{
+  "timestamp": "2025-11-13T22:54:12.341Z",
+  "normalizationProposals": {
+    "currentIssues": [
+      {
+        "table": "orders",
+        "issue": "Addresses stored as JSON strings",
+        "impact": "Difficult to query by location, validate addresses, maintain referential integrity"
+      },
+      {
+        "table": "products", 
+        "issue": "Images stored as JSON string array",
+        "impact": "Inefficient querying of product images, difficult to manage alt texts, order of images"
+      },
+      {
+        "table": "products",
+        "issue": "Tags stored as JSON string",
+        "impact": "Unable to efficiently search/filter by tags, maintain tag consistency"
+      },
+      {
+        "table": "users",
+        "issue": "Phone as simple string",
+        "impact": "No validation, difficult to handle international formats"
+      }
+    ],
+    "proposedChanges": [
+      {
+        "change": "Extract addresses to separate table",
+        "newTable": "addresses",
+        "schema": {
+          "id": "TEXT PRIMARY KEY",
+          "user_id": "TEXT REFERENCES users(id) ON DELETE CASCADE",
+          "type": "TEXT CHECK (type IN ('shipping', 'billing', 'default'))", 
+          "first_name": "TEXT",
+          "last_name": "TEXT",
+          "company": "TEXT",
+          "address_line1": "TEXT NOT NULL",
+          "address_line2": "TEXT",
+          "city": "TEXT NOT NULL",
+          "province": "TEXT NOT NULL",
+          "postal_code": "TEXT NOT NULL",
+          "country": "TEXT NOT NULL",
+          "phone": "TEXT",
+          "is_default": "BOOLEAN DEFAULT FALSE",
+          "created_at": "TIMESTAMP DEFAULT CURRENT_TIMESTAMP",
+          "updated_at": "TIMESTAMP DEFAULT CURRENT_TIMESTAMP"
+        },
+        "migrationPath": [
+          "1. Create new addresses table",
+          "2. Migrate existing addresses from JSON in orders",
+          "3. Update orders and users tables to reference addresses",
+          "4. Remove JSON address fields from orders"
+        ],
+        "benefits": [
+          "Better validation of addresses",
+          "Enable efficient location-based queries",
+          "Allow users to maintain multiple addresses",
+          "Improve referential integrity"
+        ]
+      },
+      {
+        "change": "Normalize product images",
+        "newTable": "product_images",
+        "schema": {
+          "id": "TEXT PRIMARY KEY",
+          "product_id": "TEXT REFERENCES products(id) ON DELETE CASCADE",
+          "url": "TEXT NOT NULL",
+          "alt_text": "TEXT",
+          "sort_order": "INTEGER DEFAULT 0",
+          "is_primary": "BOOLEAN DEFAULT FALSE",
+          "created_at": "TIMESTAMP DEFAULT CURRENT_TIMESTAMP"
+        },
+        "migrationPath": [
+          "1. Create new product_images table",
+          "2. Parse existing images JSON and migrate to new table",
+          "3. Remove images column from products table"
+        ],
+        "benefits": [
+          "Efficient querying of product images",
+          "Ability to set primary and sort order",
+          "Better alt text management",
+          "Proper relationships"
+        ]
+      },
+      {
+        "change": "Normalize product tags",
+        "newTables": {
+          "tags": {
+            "id": "TEXT PRIMARY KEY", 
+            "name": "TEXT UNIQUE NOT NULL",
+            "slug": "TEXT UNIQUE NOT NULL",
+            "description": "TEXT",
+            "created_at": "TIMESTAMP DEFAULT CURRENT_TIMESTAMP"
+          },
+          "product_tags": {
+            "product_id": "TEXT REFERENCES products(id) ON DELETE CASCADE",
+            "tag_id": "TEXT REFERENCES tags(id) ON DELETE CASCADE",
+            "PRIMARY KEY": "(product_id, tag_id)"
+          }
+        },
+        "migrationPath": [
+          "1. Create new tags and product_tags tables",
+          "2. Parse existing tags JSON, normalize, and migrate",
+          "3. Remove tags column from products table"
+        ],
+        "benefits": [
+          "Efficient tag-based filtering and searching",
+          "Consistent tag naming",
+          "Easy tag management",
+          "Better performance for tag queries"
+        ]
+      },
+      {
+        "change": "Normalize user phone numbers",
+        "newTable": "user_phones",
+        "schema": {
+          "id": "TEXT PRIMARY KEY",
+          "user_id": "TEXT REFERENCES users(id) ON DELETE CASCADE",
+          "number": "TEXT NOT NULL",
+          "type": "TEXT CHECK (type IN ('mobile', 'home', 'work')) DEFAULT 'mobile'",
+          "country_code": "TEXT DEFAULT 'ZA'", 
+          "is_primary": "BOOLEAN DEFAULT FALSE",
+          "verified": "BOOLEAN DEFAULT FALSE",
+          "created_at": "TIMESTAMP DEFAULT CURRENT_TIMESTAMP"
+        },
+        "migrationPath": [
+          "1. Create new user_phones table",
+          "2. Migrate existing phone numbers from users table",
+          "3. Remove phone column from users table"
+        ],
+        "benefits": [
+          "Support for multiple phone numbers per user",
+          "Better validation and formatting",
+          "Ability to verify phone numbers",
+          "Improved data integrity"
+        ]
+      }
+    ],
+    "additionalProposals": [
+      {
+        "change": "Add product SKU with unique constraint per shop",
+        "table": "products",
+        "modification": "ALTER TABLE products ADD COLUMN sku TEXT;",
+        "index": "CREATE UNIQUE INDEX products_sku_shop_idx ON products(sku, shop_id);",
+        "benefits": [
+          "Unique product identification per shop",
+          "Better inventory management",
+          "Easier integration with external systems"
+        ]
+      },
+      {
+        "change": "Add unique constraint to shop names",
+        "table": "shops", 
+        "modification": "CREATE UNIQUE INDEX shops_name_idx ON shops(name);",
+        "benefits": [
+          "Prevent duplicate shop names",
+          "Better search and discovery"
+        ]
+      }
+    ],
+    "foreignKeysAndRelationships": {
+      "addresses": {
+        "user_id": {
+          "onDelete": "CASCADE",
+          "onUpdate": "CASCADE",
+          "note": "When user is deleted, their addresses are removed"
+        }
+      },
+      "product_images": {
+        "product_id": {
+          "onDelete": "CASCADE", 
+          "onUpdate": "CASCADE",
+          "note": "When product is deleted, its images are removed"
+        }
+      },
+      "product_tags": {
+        "product_id": {
+          "onDelete": "CASCADE",
+          "onUpdate": "CASCADE",
+          "note": "When product is deleted, its tag relationships are removed"
+        },
+        "tag_id": {
+          "onDelete": "CASCADE",
+          "onUpdate": "CASCADE", 
+          "note": "When tag is deleted, its relationships to products are removed"
+        }
+      },
+      "user_phones": {
+        "user_id": {
+          "onDelete": "CASCADE",
+          "onUpdate": "CASCADE",
+          "note": "When user is deleted, their phone numbers are removed"
+        }
+      }
+    }
+  }
+}

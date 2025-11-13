@@ -1,0 +1,518 @@
+{
+  "timestamp": "2025-11-13T22:47:41.384Z",
+  "schemaInfo": {
+    "databaseType": "SQLite",
+    "generator": "prisma-client-js",
+    "datasource": "db"
+  },
+  "tables": {
+    "users": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "String",
+          "constraints": ["@id", "@default(cuid())"]
+        },
+        {
+          "name": "email",
+          "type": "String",
+          "constraints": ["@unique"]
+        },
+        {
+          "name": "name",
+          "type": "String",
+          "nullable": true
+        },
+        {
+          "name": "fullName",
+          "type": "String",
+          "nullable": true,
+          "mappedName": "full_name"
+        },
+        {
+          "name": "role",
+          "type": "UserRole",
+          "default": "CUSTOMER"
+        },
+        {
+          "name": "avatarUrl",
+          "type": "String",
+          "nullable": true,
+          "mappedName": "avatar_url"
+        },
+        {
+          "name": "phone",
+          "type": "String",
+          "nullable": true
+        },
+        {
+          "name": "createdAt",
+          "type": "DateTime",
+          "default": "now()",
+          "mappedName": "created_at"
+        },
+        {
+          "name": "updatedAt",
+          "type": "DateTime",
+          "updatedAt": true
+        }
+      ],
+      "relations": [
+        {
+          "name": "ownedShops",
+          "model": "Shop",
+          "relation": "@relation(\"ShopOwner\")"
+        },
+        {
+          "name": "orders",
+          "model": "Order"
+        },
+        {
+          "name": "cartItems",
+          "model": "CartItem"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "users_email_unique",
+          "columns": ["email"],
+          "type": "unique"
+        }
+      ]
+    },
+    "shops": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "String",
+          "constraints": ["@id", "@default(cuid())"]
+        },
+        {
+          "name": "ownerId",
+          "type": "String",
+          "mappedName": "owner_id"
+        },
+        {
+          "name": "name",
+          "type": "String"
+        },
+        {
+          "name": "description",
+          "type": "String",
+          "nullable": true
+        },
+        {
+          "name": "logoUrl",
+          "type": "String",
+          "nullable": true,
+          "mappedName": "logo_url"
+        },
+        {
+          "name": "bannerUrl",
+          "type": "String",
+          "nullable": true,
+          "mappedName": "banner_url"
+        },
+        {
+          "name": "isActive",
+          "type": "Boolean",
+          "default": true,
+          "mappedName": "is_active"
+        },
+        {
+          "name": "createdAt",
+          "type": "DateTime",
+          "default": "now()",
+          "mappedName": "created_at"
+        },
+        {
+          "name": "updatedAt",
+          "type": "DateTime",
+          "updatedAt": true,
+          "mappedName": "updated_at"
+        }
+      ],
+      "relations": [
+        {
+          "name": "owner",
+          "model": "User",
+          "fields": ["ownerId"],
+          "references": ["id"],
+          "onDelete": "Cascade",
+          "relation": "@relation(\"ShopOwner\")"
+        },
+        {
+          "name": "products",
+          "model": "Product"
+        }
+      ],
+      "indexes": []
+    },
+    "products": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "String",
+          "constraints": ["@id", "@default(cuid())"]
+        },
+        {
+          "name": "shopId",
+          "type": "String",
+          "mappedName": "shop_id"
+        },
+        {
+          "name": "name",
+          "type": "String"
+        },
+        {
+          "name": "description",
+          "type": "String",
+          "nullable": true
+        },
+        {
+          "name": "price",
+          "type": "Float"
+        },
+        {
+          "name": "currency",
+          "type": "String",
+          "default": "ZAR"
+        },
+        {
+          "name": "imageUrl",
+          "type": "String",
+          "nullable": true,
+          "mappedName": "image_url"
+        },
+        {
+          "name": "images",
+          "type": "String",
+          "nullable": true
+        },
+        {
+          "name": "stock",
+          "type": "Int",
+          "default": 0
+        },
+        {
+          "name": "category",
+          "type": "String",
+          "nullable": true
+        },
+        {
+          "name": "tags",
+          "type": "String",
+          "nullable": true
+        },
+        {
+          "name": "isActive",
+          "type": "Boolean",
+          "default": true,
+          "mappedName": "is_active"
+        },
+        {
+          "name": "featured",
+          "type": "Boolean",
+          "default": false
+        },
+        {
+          "name": "createdAt",
+          "type": "DateTime",
+          "default": "now()",
+          "mappedName": "created_at"
+        },
+        {
+          "name": "updatedAt",
+          "type": "DateTime",
+          "updatedAt": true,
+          "mappedName": "updated_at"
+        }
+      ],
+      "relations": [
+        {
+          "name": "shop",
+          "model": "Shop",
+          "fields": ["shopId"],
+          "references": ["id"],
+          "onDelete": "Cascade"
+        },
+        {
+          "name": "orderItems",
+          "model": "OrderItem"
+        },
+        {
+          "name": "cartItems",
+          "model": "CartItem"
+        }
+      ],
+      "indexes": []
+    },
+    "orders": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "String",
+          "constraints": ["@id", "@default(cuid())"]
+        },
+        {
+          "name": "userId",
+          "type": "String",
+          "mappedName": "user_id"
+        },
+        {
+          "name": "totalAmount",
+          "type": "Float",
+          "mappedName": "total_amount"
+        },
+        {
+          "name": "currency",
+          "type": "String",
+          "default": "ZAR"
+        },
+        {
+          "name": "status",
+          "type": "OrderStatus",
+          "default": "PENDING"
+        },
+        {
+          "name": "paymentMethod",
+          "type": "String",
+          "nullable": true,
+          "mappedName": "payment_method"
+        },
+        {
+          "name": "shippingAddress",
+          "type": "String",
+          "nullable": true,
+          "mappedName": "shipping_address"
+        },
+        {
+          "name": "billingAddress",
+          "type": "String",
+          "nullable": true,
+          "mappedName": "billing_address"
+        },
+        {
+          "name": "notes",
+          "type": "String",
+          "nullable": true
+        },
+        {
+          "name": "createdAt",
+          "type": "DateTime",
+          "default": "now()",
+          "mappedName": "created_at"
+        },
+        {
+          "name": "updatedAt",
+          "type": "DateTime",
+          "updatedAt": true,
+          "mappedName": "updated_at"
+        }
+      ],
+      "relations": [
+        {
+          "name": "user",
+          "model": "User",
+          "fields": ["userId"],
+          "references": ["id"],
+          "onDelete": "Cascade"
+        },
+        {
+          "name": "orderItems",
+          "model": "OrderItem"
+        }
+      ],
+      "indexes": []
+    },
+    "order_items": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "String",
+          "constraints": ["@id", "@default(cuid())"]
+        },
+        {
+          "name": "orderId",
+          "type": "String",
+          "mappedName": "order_id"
+        },
+        {
+          "name": "productId",
+          "type": "String",
+          "mappedName": "product_id"
+        },
+        {
+          "name": "quantity",
+          "type": "Int"
+        },
+        {
+          "name": "price",
+          "type": "Float"
+        },
+        {
+          "name": "currency",
+          "type": "String",
+          "default": "ZAR"
+        },
+        {
+          "name": "createdAt",
+          "type": "DateTime",
+          "default": "now()",
+          "mappedName": "created_at"
+        }
+      ],
+      "relations": [
+        {
+          "name": "order",
+          "model": "Order",
+          "fields": ["orderId"],
+          "references": ["id"],
+          "onDelete": "Cascade"
+        },
+        {
+          "name": "product",
+          "model": "Product",
+          "fields": ["productId"],
+          "references": ["id"],
+          "onDelete": "Cascade"
+        }
+      ],
+      "indexes": []
+    },
+    "cart_items": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "String",
+          "constraints": ["@id", "@default(cuid())"]
+        },
+        {
+          "name": "userId",
+          "type": "String",
+          "nullable": true,
+          "mappedName": "user_id"
+        },
+        {
+          "name": "sessionId",
+          "type": "String",
+          "nullable": true,
+          "mappedName": "session_id"
+        },
+        {
+          "name": "productId",
+          "type": "String",
+          "mappedName": "product_id"
+        },
+        {
+          "name": "quantity",
+          "type": "Int"
+        },
+        {
+          "name": "createdAt",
+          "type": "DateTime",
+          "default": "now()",
+          "mappedName": "created_at"
+        },
+        {
+          "name": "updatedAt",
+          "type": "DateTime",
+          "updatedAt": true,
+          "mappedName": "updated_at"
+        }
+      ],
+      "relations": [
+        {
+          "name": "user",
+          "model": "User",
+          "fields": ["userId"],
+          "references": ["id"],
+          "onDelete": "Cascade"
+        },
+        {
+          "name": "product",
+          "model": "Product",
+          "fields": ["productId"],
+          "references": ["id"],
+          "onDelete": "Cascade"
+        }
+      ],
+      "indexes": []
+    }
+  },
+  "enums": [
+    {
+      "name": "UserRole",
+      "values": ["ADMIN", "SHOP_OWNER", "CUSTOMER"]
+    },
+    {
+      "name": "OrderStatus",
+      "values": ["PENDING", "PAID", "CANCELLED", "SHIPPED", "DELIVERED"]
+    }
+  ],
+  "foreignKeys": [
+    {
+      "fromTable": "shops",
+      "fromColumn": "ownerId",
+      "toTable": "users",
+      "toColumn": "id",
+      "onDelete": "Cascade"
+    },
+    {
+      "fromTable": "products",
+      "fromColumn": "shopId",
+      "toTable": "shops",
+      "toColumn": "id",
+      "onDelete": "Cascade"
+    },
+    {
+      "fromTable": "orders",
+      "fromColumn": "userId",
+      "toTable": "users",
+      "toColumn": "id",
+      "onDelete": "Cascade"
+    },
+    {
+      "fromTable": "order_items",
+      "fromColumn": "orderId",
+      "toTable": "orders",
+      "toColumn": "id",
+      "onDelete": "Cascade"
+    },
+    {
+      "fromTable": "order_items",
+      "fromColumn": "productId",
+      "toTable": "products",
+      "toColumn": "id",
+      "onDelete": "Cascade"
+    },
+    {
+      "fromTable": "cart_items",
+      "fromColumn": "userId",
+      "toTable": "users",
+      "toColumn": "id",
+      "onDelete": "Cascade"
+    },
+    {
+      "fromTable": "cart_items",
+      "fromColumn": "productId",
+      "toTable": "products",
+      "toColumn": "id",
+      "onDelete": "Cascade"
+    }
+  ],
+  "potentialIssues": [
+    {
+      "issue": "Missing indexes on frequently queried columns",
+      "description": "Columns like user_id, product_id, order_id, category, shop_id may need indexes for performance"
+    },
+    {
+      "issue": "JSON fields for addresses and arrays",
+      "description": "shippingAddress, billingAddress, images, tags are stored as JSON strings which may impact query performance"
+    },
+    {
+      "issue": "Missing unique constraints",
+      "description": "Potential for duplicate products by SKU, orders with same external IDs if added"
+    }
+  ]
+}

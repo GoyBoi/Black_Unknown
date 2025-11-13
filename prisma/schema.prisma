@@ -1,0 +1,163 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Black Unknown E-commerce Users
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  fullName  String?  @map("full_name")
+  role      UserRole @default(CUSTOMER)
+  avatarUrl String?  @map("avatar_url")
+  phone     String?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  ownedShops Shop[]       @relation("ShopOwner")
+  orders     Order[]
+  cartItems  CartItem[]
+
+  @@map("users")
+}
+
+// User Roles for Black Unknown
+enum UserRole {
+  ADMIN
+  SHOP_OWNER
+  CUSTOMER
+}
+
+// Shops in Black Unknown Marketplace
+model Shop {
+  id          String   @id @default(cuid())
+  ownerId     String   @map("owner_id")
+  name        String
+  description String?
+  logoUrl     String?  @map("logo_url")
+  bannerUrl   String?  @map("banner_url")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  owner    User      @relation("ShopOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  products Product[]
+
+  @@map("shops")
+}
+
+// Products in Black Unknown Shops
+model Product {
+  id          String   @id @default(cuid())
+  shopId      String   @map("shop_id")
+  name        String
+  description String?
+  price       Float
+  currency    String   @default("ZAR")
+  imageUrl    String?  @map("image_url")
+  images      String?  // JSON string array of image URLs
+  stock       Int      @default(0)
+  category    String?
+  tags        String?  // JSON string array of tags
+  isActive    Boolean  @default(true) @map("is_active")
+  featured    Boolean  @default(false)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  shop       Shop        @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  orderItems OrderItem[]
+  cartItems  CartItem[]
+
+  @@map("products")
+}
+
+// Orders in Black Unknown
+model Order {
+  id              String      @id @default(cuid())
+  userId          String      @map("user_id")
+  totalAmount     Float       @map("total_amount")
+  currency        String      @default("ZAR")
+  status          OrderStatus @default(PENDING)
+  paymentMethod   String?     @map("payment_method")
+  shippingAddress String?     @map("shipping_address") // JSON string
+  billingAddress  String?     @map("billing_address")  // JSON string
+  notes           String?
+  createdAt       DateTime    @default(now()) @map("created_at")
+  updatedAt       DateTime    @updatedAt @map("updated_at")
+
+  // Relations
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orderItems OrderItem[]
+
+  @@map("orders")
+}
+
+// Order Status Enum
+enum OrderStatus {
+  PENDING
+  PAID
+  CANCELLED
+  SHIPPED
+  DELIVERED
+}
+
+// Order Items (Products in an Order)
+model OrderItem {
+  id        String   @id @default(cuid())
+  orderId   String   @map("order_id")
+  productId String   @map("product_id")
+  quantity  Int
+  price     Float
+  currency  String   @default("ZAR")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  // Relations
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@map("order_items")
+}
+
+// Shopping Cart Items
+model CartItem {
+  id        String    @id @default(cuid())
+  userId    String?   @map("user_id")
+  sessionId String?   @map("session_id")
+  productId String    @map("product_id")
+  quantity  Int
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  // Relations
+  user    User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@map("cart_items")
+}
+
+// Keep the existing Post model for backwards compatibility
+model Post {
+  id        String   @id @default(cuid())
+  title     String
+  content   String?
+  published Boolean  @default(false)
+  authorId  String   @map("author_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("posts")
+}

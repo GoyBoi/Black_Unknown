@@ -1,0 +1,32 @@
+# BMAD Method Workflow Status - Black Unknown
+# Generated: 2025-11-13
+# Track: BMad Method
+# Field Type: Greenfield
+# Project: Black Unknown - E-commerce Platform with Individual Shops
+
+generated: 2025-11-13
+project_name: Black Unknown
+project_type: greenfield
+selected_track: method
+field_type: software
+
+# Phase 1: Analysis & Planning
+brainstorm-project: pending  # agent: analyst
+research: pending  # agent: analyst
+product-brief: pending  # agent: pm
+prd: pending  # agent: pm
+create-epics-and-stories: pending  # agent: pm
+create-ux-design: pending  # agent: ux-designer
+
+# Phase 2: Solutioning
+architecture: pending  # agent: architect
+solutioning-gate-check: pending  # agent: architect
+
+# Phase 3: Implementation
+sprint-planning: pending  # agent: sm
+# Stories will be added after epics are created
+
+# Additional recommended workflows for e-commerce platform:
+# - testarch-framework: For setting up testing architecture
+# - testarch-test-design: For e-commerce specific test design
+# - testarch-atdd: For acceptance test-driven development

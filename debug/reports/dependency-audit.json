@@ -1,0 +1,122 @@
+{
+  "auditTimestamp": "2025-11-13T21:36:06.908Z",
+  "totalDependencies": 126,
+  "totalSize": "1.3G",
+  "findings": {
+    "highWeightDependencies": [
+      {
+        "name": "@next",
+        "size": "285M",
+        "usage": "Essential, used throughout application",
+        "usageToSizeRatio": "High"
+      },
+      {
+        "name": "next",
+        "size": "146M",
+        "usage": "Essential, core Next.js framework",
+        "usageToSizeRatio": "High"
+      },
+      {
+        "name": "@prisma",
+        "size": "112M",
+        "usage": "Essential, database operations",
+        "usageToSizeRatio": "High"
+      },
+      {
+        "name": "prisma",
+        "size": "51M",
+        "usage": "Essential, ORM functionality",
+        "usageToSizeRatio": "High"
+      },
+      {
+        "name": "lucide-react",
+        "size": "42M",
+        "usage": "Used for icons across UI components (22 imports)",
+        "usageToSizeRatio": "Medium",
+        "suggestion": "Consider tree-shaking or using SVG components directly"
+      },
+      {
+        "name": "@babel/generator/parser/traverse/types",
+        "size": "~33M (4 packages)",
+        "usage": "Only used in codebase sanitizer script",
+        "usageToSizeRatio": "Very Low",
+        "suggestion": "Move to devDependencies if only used for development scripts"
+      }
+    ],
+    "deprecatedPackages": [
+      {
+        "name": "next",
+        "version": "15.3.5",
+        "vulnerabilities": [
+          {
+            "id": "GHSA-g5qg-72qw-gw5v",
+            "title": "Cache Key Confusion for Image Optimization API Routes",
+            "severity": "moderate"
+          },
+          {
+            "id": "GHSA-xv57-4mr9-wg8v", 
+            "title": "Content Injection Vulnerability for Image Optimization",
+            "severity": "moderate"
+          },
+          {
+            "id": "GHSA-4342-x723-ch2f",
+            "title": "Improper Middleware Redirect Handling Leads to SSRF",
+            "severity": "moderate"
+          }
+        ],
+        "recommendedFix": "npm audit fix --force (will upgrade to 15.5.6)"
+      },
+      {
+        "name": "prismjs",
+        "version": "<1.30.0",
+        "vulnerabilities": [
+          {
+            "id": "GHSA-x7hr-w5r2-h6wg",
+            "title": "DOM Clobbering vulnerability",
+            "severity": "moderate"
+          }
+        ],
+        "path": "react-syntax-highlighter > refractor > prismjs",
+        "recommendedFix": "npm audit fix --force (breaking change to react-syntax-highlighter@16.1.0)"
+      }
+    ],
+    "lowUsageDependencies": [
+      {
+        "name": "date-fns",
+        "size": "39M",
+        "usage": "No imports found in source code",
+        "usageToSizeRatio": "0",
+        "suggestion": "Consider removing if not needed"
+      },
+      {
+        "name": "@codesandbox",
+        "size": "68M",
+        "usage": "Unclear usage in project",
+        "usageToSizeRatio": "Low",
+        "suggestion": "Verify if needed for project functionality"
+      }
+    ],
+    "suggestedReplacements": [
+      {
+        "current": "date-fns",
+        "suggestion": "day.js",
+        "savings": "~37MB",
+        "reason": "date-fns is 39MB vs day.js 2KB"
+      },
+      {
+        "current": "@babel/* (4 packages)",
+        "suggestion": "Move to devDependencies or use directly in sanitizer script",
+        "savings": "~33MB",
+        "reason": "Only used in codebase sanitizer, not in app runtime"
+      }
+    ]
+  },
+  "recommendations": [
+    "1. Address security vulnerabilities in 'next' package by running: npm audit fix --force",
+    "2. Consider removing 'date-fns' if not actually used in the codebase",
+    "3. Move Babel packages to devDependencies if only used for development scripts",
+    "4. Consider tree-shaking for 'lucide-react' to import only needed icons",
+    "5. Verify if '@codesandbox' packages are needed for project functionality"
+  ],
+  "totalSavingsPotential": "Could save ~70-80MB with suggested changes"
+}

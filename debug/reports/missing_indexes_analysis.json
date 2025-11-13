@@ -1,0 +1,185 @@
+{
+  "timestamp": "2025-11-13T22:59:15.673Z",
+  "missingIndexesAnalysis": {
+    "frequentlyQueriedFields": [
+      {
+        "table": "products",
+        "column": "category",
+        "usagePattern": "Filtering products by category",
+        "currentIndex": "None",
+        "recommendedIndex": "Single column index",
+        "sql": "CREATE INDEX idx_products_category ON products(category);",
+        "performanceImpact": "High - improves category filtering significantly"
+      },
+      {
+        "table": "products",
+        "column": "shop_id",
+        "usagePattern": "Fetching products by shop",
+        "currentIndex": "None",
+        "recommendedIndex": "Single column index",
+        "sql": "CREATE INDEX idx_products_shop_id ON products(shop_id);",
+        "performanceImpact": "High - improves shop product queries"
+      },
+      {
+        "table": "products",
+        "column": "featured",
+        "usagePattern": "Fetching featured products",
+        "currentIndex": "None",
+        "recommendedIndex": "Single column index",
+        "sql": "CREATE INDEX idx_products_featured ON products(featured);",
+        "performanceImpact": "Medium - improves featured product queries"
+      },
+      {
+        "table": "products",
+        "column": "price",
+        "usagePattern": "Filtering/sorting products by price",
+        "currentIndex": "None",
+        "recommendedIndex": "Single column index",
+        "sql": "CREATE INDEX idx_products_price ON products(price);",
+        "performanceImpact": "Medium - improves price filtering"
+      },
+      {
+        "table": "orders",
+        "column": "user_id",
+        "usagePattern": "Fetching user orders history",
+        "currentIndex": "None",
+        "recommendedIndex": "Single column index",
+        "sql": "CREATE INDEX idx_orders_user_id ON orders(user_id);",
+        "performanceImpact": "High - critical for user order history"
+      },
+      {
+        "table": "orders",
+        "column": "status",
+        "usagePattern": "Filtering orders by status",
+        "currentIndex": "None",
+        "recommendedIndex": "Single column index",
+        "sql": "CREATE INDEX idx_orders_status ON orders(status);",
+        "performanceImpact": "High - important for order management"
+      },
+      {
+        "table": "orders",
+        "column": "created_at",
+        "usagePattern": "Time-based order queries, analytics",
+        "currentIndex": "None",
+        "recommendedIndex": "Single column index",
+        "sql": "CREATE INDEX idx_orders_created_at ON orders(created_at);",
+        "performanceImpact": "High - essential for analytics and time-based queries"
+      },
+      {
+        "table": "cart_items",
+        "column": "user_id",
+        "usagePattern": "Fetching user's cart items",
+        "currentIndex": "None",
+        "recommendedIndex": "Single column index",
+        "sql": "CREATE INDEX idx_cart_items_user_id ON cart_items(user_id);",
+        "performanceImpact": "Medium - impacts cart loading performance"
+      },
+      {
+        "table": "cart_items",
+        "column": "product_id",
+        "usagePattern": "Finding cart items by product",
+        "currentIndex": "None",
+        "recommendedIndex": "Single column index",
+        "sql": "CREATE INDEX idx_cart_items_product_id ON cart_items(product_id);",
+        "performanceImpact": "Medium - used when products are updated"
+      }
+    ],
+    "compositeIndexes": [
+      {
+        "table": "products",
+        "columns": ["shop_id", "category"],
+        "usagePattern": "Filtering products by shop and category",
+        "recommendedIndex": "Composite index",
+        "sql": "CREATE INDEX idx_products_shop_category ON products(shop_id, category);",
+        "performanceImpact": "High - common for shop category browsing"
+      },
+      {
+        "table": "products",
+        "columns": ["shop_id", "featured"],
+        "usagePattern": "Getting featured products for a shop",
+        "recommendedIndex": "Composite index",
+        "sql": "CREATE INDEX idx_products_shop_featured ON products(shop_id, featured);",
+        "performanceImpact": "Medium - improves featured shop products"
+      },
+      {
+        "table": "orders",
+        "columns": ["user_id", "status"],
+        "usagePattern": "Getting user orders by status",
+        "recommendedIndex": "Composite index",
+        "sql": "CREATE INDEX idx_orders_user_status ON orders(user_id, status);",
+        "performanceImpact": "High - common pattern for user orders"
+      },
+      {
+        "table": "orders",
+        "columns": ["status", "created_at"],
+        "usagePattern": "Getting orders by status ordered by date",
+        "recommendedIndex": "Composite index",
+        "sql": "CREATE INDEX idx_orders_status_created_at ON orders(status, created_at);",
+        "performanceImpact": "High - important for order management"
+      },
+      {
+        "table": "order_items",
+        "columns": ["order_id", "product_id"],
+        "usagePattern": "Querying specific products in specific orders",
+        "recommendedIndex": "Composite index",
+        "sql": "CREATE INDEX idx_order_items_order_product ON order_items(order_id, product_id);",
+        "performanceImpact": "Medium - useful for order detail queries"
+      },
+      {
+        "table": "products",
+        "columns": ["category", "price"],
+        "usagePattern": "Filtering products by category and sorting by price",
+        "recommendedIndex": "Composite index",
+        "sql": "CREATE INDEX idx_products_category_price ON products(category, price);",
+        "performanceImpact": "Medium - improves price sorting in categories"
+      }
+    ],
+    "fullTextSearchIndexes": [
+      {
+        "table": "products",
+        "column": "name",
+        "usagePattern": "Product search functionality",
+        "recommendedIndex": "Full-text search index",
+        "sql": "CREATE VIRTUAL TABLE products_search USING fts5(name, description, content='products');",
+        "performanceImpact": "High - essential for search functionality",
+        "note": "SQLite FTS5 implementation needed"
+      }
+    ],
+    "queryPatternsAnalyzed": [
+      "SELECT * FROM products WHERE category = ?",
+      "SELECT * FROM products WHERE shop_id = ?",
+      "SELECT * FROM orders WHERE user_id = ?",
+      "SELECT * FROM orders WHERE status = ?",
+      "SELECT * FROM products WHERE shop_id = ? AND category = ?",
+      "SELECT * FROM orders WHERE user_id = ? AND status = ?"
+    ]
+  },
+  "indexPriorities": {
+    "high": [
+      "idx_orders_user_id",
+      "idx_orders_status", 
+      "idx_products_shop_id",
+      "idx_orders_created_at",
+      "idx_orders_user_status"
+    ],
+    "medium": [
+      "idx_products_category",
+      "idx_products_featured",
+      "idx_products_price",
+      "idx_cart_items_user_id",
+      "idx_cart_items_product_id"
+    ],
+    "low": [
+      "idx_products_shop_category",
+      "idx_products_shop_featured",
+      "idx_orders_status_created_at",
+      "idx_order_items_order_product",
+      "idx_products_category_price"
+    ]
+  },
+  "implementationNotes": {
+    "storageImpact": "Indexes will increase database size but significantly improve query performance",
+    "maintenanceCost": "Indexes will slightly slow down INSERT/UPDATE operations but improve SELECT operations dramatically",
+    "recommendation": "Implement high priority indexes first, monitor performance, then add medium priority indexes"
+  }
+}

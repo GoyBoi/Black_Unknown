@@ -1,0 +1,111 @@
+{
+  "timestamp": "2025-11-13T22:51:07.892Z",
+  "duplicationAnalysis": {
+    "potentialDuplicateAreas": [
+      {
+        "table": "users",
+        "column": "email",
+        "status": "protected",
+        "note": "Already has unique constraint"
+      },
+      {
+        "table": "shops",
+        "column": "name",
+        "status": "potentially_duplicated",
+        "risk": "high",
+        "description": "Multiple shops might have similar names, should consider unique constraint"
+      },
+      {
+        "table": "products",
+        "column": "name",
+        "status": "potentially_duplicated",
+        "risk": "medium",
+        "description": "Different shops can have products with same names, but same shop shouldn't have duplicate products"
+      },
+      {
+        "table": "orders",
+        "column": "id",
+        "status": "protected",
+        "note": "Primary key with cuid ensures uniqueness"
+      }
+    ],
+    "businessCriticalFieldsMissingUniqueConstraints": [
+      {
+        "table": "shops",
+        "field": "name",
+        "businessImpact": "Multiple shops with same name could confuse customers"
+      },
+      {
+        "table": "products",
+        "field": "sku",
+        "businessImpact": "Missing SKU field for unique product identification",
+        "recommendation": "Add sku field with unique constraint per shop"
+      }
+    ],
+    "sampleQueriesForDuplicationDetection": [
+      {
+        "description": "Find shops with same name",
+        "sql": "SELECT name, COUNT(*) FROM shops GROUP BY name HAVING COUNT(*) > 1;"
+      },
+      {
+        "description": "Find products with same name in same shop",
+        "sql": "SELECT shop_id, name, COUNT(*) FROM products GROUP BY shop_id, name HAVING COUNT(*) > 1;"
+      },
+      {
+        "description": "Check for duplicated cart items for same user/product",
+        "sql": "SELECT user_id, product_id, COUNT(*) FROM cart_items GROUP BY user_id, product_id HAVING COUNT(*) > 1;"
+      },
+      {
+        "description": "Check for users with same email (should be 0 results)",
+        "sql": "SELECT email, COUNT(*) FROM users GROUP BY email HAVING COUNT(*) > 1;"
+      }
+    ],
+    "dataQualityIssues": [
+      {
+        "issue": "JSON storage for addresses",
+        "table": "orders",
+        "columns": ["shipping_address", "billing_address"],
+        "impact": "Makes searching and filtering difficult, impacts performance"
+      },
+      {
+        "issue": "JSON storage for product media",
+        "table": "products", 
+        "columns": ["images"],
+        "impact": "Difficult to query individual images, manage relationships"
+      },
+      {
+        "issue": "JSON storage for product tags",
+        "table": "products",
+        "columns": ["tags"],
+        "impact": "Difficult to search/filter by tags, impacts performance"
+      }
+    ]
+  },
+  "recommendations": [
+    {
+      "type": "constraint",
+      "description": "Add unique constraint on shop names to prevent duplicates",
+      "implementation": "CREATE UNIQUE INDEX shops_name_unique ON shops(name);"
+    },
+    {
+      "type": "normalization",
+      "description": "Add SKU field to products with unique constraint per shop",
+      "implementation": "ALTER TABLE products ADD COLUMN sku TEXT; CREATE UNIQUE INDEX products_sku_shop_unique ON products(sku, shop_id);"
+    },
+    {
+      "type": "normalization",
+      "description": "Normalize addresses to separate table",
+      "implementation": "CREATE addresses table with foreign key relationships to orders"
+    },
+    {
+      "type": "normalization", 
+      "description": "Normalize product images to separate table",
+      "implementation": "CREATE product_images table with foreign key to products"
+    },
+    {
+      "type": "normalization",
+      "description": "Normalize product tags to separate table",
+      "implementation": "CREATE product_tags table with foreign key to products and tags lookup table"
+    }
+  ]
+}
